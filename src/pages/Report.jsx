@@ -17,7 +17,8 @@ const DEFAULT_CENTER = { lat: 12.9116, lng: 77.6389 };
 
 export default function Report() {
   const { user } = useAuth();
-  const { isEnabled } = useFeatures();
+  const { isEnabled, loading: featuresLoading } = useFeatures();
+  const geoEnabled = isEnabled('geo');
   const navigate = useNavigate();
   const fileRef = useRef(null);
   const videoRef = useRef(null);
@@ -64,7 +65,7 @@ export default function Report() {
   const issueTypesRef = useRef({});
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || featuresLoading) return;
     setMetaLoading(true);
     api.get('/issues/meta/categories')
       .then((res) => {
@@ -93,7 +94,7 @@ export default function Report() {
       })
       .finally(() => setMetaLoading(false));
 
-    if (!isEnabled('geo')) {
+    if (!geoEnabled) {
       setGpsLabel('Geo disabled · demo location');
       setCoords(DEFAULT_CENTER);
       return;
@@ -115,10 +116,10 @@ export default function Report() {
     } else {
       setGpsLabel('Geolocation unavailable · demo location');
     }
-  }, [user, isEnabled]);
+  }, [user, geoEnabled, featuresLoading]);
 
   useEffect(() => {
-    if (!coords || !isEnabled('geo')) return;
+    if (!coords || !geoEnabled || featuresLoading) return;
     setWardStatus('loading');
     api
       .get('/wards/resolve', { params: coords })
@@ -134,7 +135,7 @@ export default function Report() {
       .get('/issues/nearby', { params: { ...coords, radius: 50 } })
       .then((res) => setNearby(res.data.issues))
       .catch(() => setNearby([]));
-  }, [coords.lat, coords.lng, isEnabled]);
+  }, [coords.lat, coords.lng, geoEnabled, featuresLoading]);
 
   function update(key, value) {
     setForm((f) => ({ ...f, [key]: value }));

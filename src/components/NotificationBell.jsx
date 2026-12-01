@@ -9,7 +9,8 @@ import { relativeTime } from '../utils';
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  const { isEnabled } = useFeatures();
+  const { isEnabled, loading: featuresLoading } = useFeatures();
+  const notificationsEnabled = isEnabled('notifications');
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -17,7 +18,7 @@ export default function NotificationBell() {
   const panelRef = useRef(null);
 
   const load = useCallback(async () => {
-    if (!user || !isEnabled('notifications')) return;
+    if (!user || !notificationsEnabled) return;
     setLoading(true);
     try {
       const { data } = await api.get('/notifications', { params: { limit: 20 } });
@@ -29,14 +30,15 @@ export default function NotificationBell() {
     } finally {
       setLoading(false);
     }
-  }, [user, isEnabled]);
+  }, [user, notificationsEnabled]);
 
   useEffect(() => {
+    if (featuresLoading) return undefined;
     load();
-    if (!user || !isEnabled('notifications')) return undefined;
+    if (!user || !notificationsEnabled) return undefined;
     const id = setInterval(load, 30000);
     return () => clearInterval(id);
-  }, [load, user, isEnabled]);
+  }, [load, user, notificationsEnabled, featuresLoading]);
 
   useEffect(() => {
     function onDocClick(e) {
@@ -46,7 +48,7 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [open]);
 
-  if (!user || !isEnabled('notifications')) return null;
+  if (!user || !notificationsEnabled) return null;
 
   async function markRead(id) {
     await api.patch(`/notifications/${id}/read`);

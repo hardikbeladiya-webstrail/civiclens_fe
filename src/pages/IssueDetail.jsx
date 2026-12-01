@@ -11,7 +11,8 @@ import { STATUS_COLORS, PRIORITY_COLORS, formatDate, mediaUrl, relativeTime } fr
 export default function IssueDetail() {
   const { id } = useParams();
   const { user, isStaff } = useAuth();
-  const { isEnabled } = useFeatures();
+  const { isEnabled, loading: featuresLoading } = useFeatures();
+  const budgetEnabled = isEnabled('budget');
   const navigate = useNavigate();
   const [issue, setIssue] = useState(null);
   const [budget, setBudget] = useState(null);
@@ -24,7 +25,7 @@ export default function IssueDetail() {
     const { data } = await api.get(`/issues/${id}`);
     setIssue(data.issue);
     setStatus(data.issue.status);
-    if (isEnabled('budget')) {
+    if (budgetEnabled) {
       const budgetRes = await api.get(`/wards/${data.issue.wardNumber}/budget`);
       setBudget(budgetRes.data);
     } else {
@@ -33,8 +34,9 @@ export default function IssueDetail() {
   }
 
   useEffect(() => {
+    if (featuresLoading) return;
     load().catch(() => setError('Issue not found'));
-  }, [id, isEnabled]);
+  }, [id, budgetEnabled, featuresLoading]);
 
   async function upvote() {
     if (!user) return navigate('/login');

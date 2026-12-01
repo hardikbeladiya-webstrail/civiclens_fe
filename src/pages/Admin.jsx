@@ -85,7 +85,8 @@ const TABS = [
 
 export default function Admin() {
   const { isStaff, isAdmin } = useAuth();
-  const { isEnabled, phase } = useFeatures();
+  const { isEnabled, phase, loading: featuresLoading } = useFeatures();
+  const analyticsEnabled = isEnabled('analytics');
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [aging, setAging] = useState(null);
@@ -128,7 +129,7 @@ export default function Admin() {
       setOfficers(o.data.officers || []);
     }
 
-    if (isEnabled('analytics')) {
+    if (analyticsEnabled) {
       const a = await api.get('/admin/aging');
       setAging(a.data);
     } else {
@@ -157,10 +158,10 @@ export default function Admin() {
   }
 
   useEffect(() => {
-    if (isStaff) {
-      load().catch(() => setError('Could not load dashboard'));
-    }
-  }, [isStaff, isAdmin, isEnabled]);
+    if (!isStaff || featuresLoading) return;
+    load().catch(() => setError('Could not load dashboard'));
+    // Wait for feature flags so analytics/admin surfaces load once with the real phase
+  }, [isStaff, isAdmin, analyticsEnabled, featuresLoading]);
 
   useEffect(() => {
     if (!officerForm.wardNumber && wards.length) {

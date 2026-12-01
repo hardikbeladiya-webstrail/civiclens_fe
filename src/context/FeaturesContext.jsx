@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api';
 import { DEFAULT_FEATURES } from '../config/features';
 
@@ -24,13 +24,18 @@ export function FeaturesProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
+  const isEnabled = useCallback(
+    (flag) => Boolean(state.flags?.[flag]),
+    [state.flags]
+  );
+
   const value = useMemo(
     () => ({
       ...state,
       loading,
-      isEnabled: (flag) => Boolean(state.flags?.[flag]),
+      isEnabled,
     }),
-    [state, loading]
+    [state, loading, isEnabled]
   );
 
   return <FeaturesContext.Provider value={value}>{children}</FeaturesContext.Provider>;
